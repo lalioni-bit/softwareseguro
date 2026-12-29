@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Informe de Hallazgos de Seguridad — Sistema de Gestión IPJ (DEV)</title>
+<style>
+  :root{
+    --bg:#fbfaf8; --ink:#1c1b19; --muted:#6c6862; --line:#e2ddd5;
+    --accent:#2f5568; --accent-soft:rgba(47,85,104,.10); --accent-line:rgba(47,85,104,.35);
+    --warn:#9d5c4e; --warn-soft:rgba(157,92,78,.10); --ok:#4f7a5a; --ok-soft:rgba(79,122,90,.12);
+    --hold:#8a6d2f; --hold-soft:rgba(138,109,47,.12);
+    --sev-crit:#9b2d20; --sev-alto:#b5531f; --sev-medio:#8a6d2f; --sev-bajo:#4f7a5a;
+    --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+    --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;
+    --mono:"Cascadia Code",Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.62;font-size:16px;-webkit-font-smoothing:antialiased}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.025;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")}
+  #progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:10;transition:width .08s linear}
+  .wrap{max-width:900px;margin:0 auto;padding:0 28px 96px;position:relative;z-index:1}
+  header.masthead{position:relative;padding:64px 0 30px;margin-bottom:10px;border-bottom:1px solid var(--line);overflow:hidden}
+  .folio{position:absolute;right:-6px;top:6px;font-family:var(--serif);font-weight:700;font-size:150px;line-height:.8;color:var(--sev-crit);opacity:.06;user-select:none;letter-spacing:-4px}
+  .kicker{width:44px;height:3px;background:var(--accent);transform-origin:left;transform:scaleX(0);animation:draw .7s .1s cubic-bezier(.2,.7,.2,1) forwards}
+  .eyebrow{margin:14px 0 0;font-size:13px;color:var(--muted)}
+  h1{font-family:var(--serif);font-weight:700;font-size:38px;line-height:1.12;margin:.28em 0 .15em;letter-spacing:-.4px;max-width:14em}
+  h1 .w{display:inline-block;opacity:0;transform:translateY(.5em);animation:rise .6s cubic-bezier(.2,.7,.2,1) forwards}
+  .sub{color:var(--muted);font-size:15.5px;margin-top:8px;max-width:46em}
+  .meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:20px;font-size:13.5px;color:var(--muted)}
+  .meta b{color:var(--ink);font-weight:600}
+  .estado{display:inline-block;padding:2px 9px;border:1px solid var(--accent-line);border-radius:3px;color:var(--accent);font-size:12.5px}
+  nav.toc{margin:26px 0 8px;font-size:14px;columns:2;column-gap:32px}
+  nav.toc a{color:var(--accent);text-decoration:none;display:block;padding:2px 0;border-bottom:1px dotted transparent}
+  nav.toc a:hover,nav.toc a:focus-visible{border-bottom-color:var(--accent);outline:none}
+  section{margin:44px 0 0}
+  h2{font-family:var(--serif);font-weight:700;font-size:24px;margin:0 0 .5em;position:relative;display:inline-block}
+  h2::after{content:"";position:absolute;left:0;bottom:-5px;width:100%;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+  .in h2::after{transform:scaleX(1)}
+  h3{font-family:var(--serif);font-weight:700;font-size:18.5px;margin:1.5em 0 .4em}
+  p{margin:.55em 0}
+  strong{font-weight:600}
+  code{font-family:var(--mono);font-size:.86em;background:var(--accent-soft);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+  th,td{overflow-wrap:anywhere}
+  pre{font-family:var(--mono);font-size:12.5px;line-height:1.5;background:#fff;border:1px solid var(--line);border-left:3px solid var(--accent);padding:12px 16px;overflow:auto;margin:12px 0}
+  pre code{background:none;padding:0;white-space:pre}
+  ul{margin:.5em 0;padding-left:1.15em}
+  ol{margin:.5em 0;padding-left:1.35em}
+  li{margin:.32em 0}
+  .lead{font-size:18px;max-width:42em}
+  a{color:var(--accent)}
+  .reveal{opacity:0;transform:translateY(16px);filter:blur(2px);transition:opacity .7s,transform .7s,filter .7s;transition-timing-function:cubic-bezier(.2,.7,.2,1)}
+  .reveal.in{opacity:1;transform:none;filter:none}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12.5px;color:var(--muted);font-weight:600}
+  td.u{color:var(--accent);font-weight:600}
+  td.r{color:var(--muted)}
+  .tight td,.tight th{padding:6px 8px;font-size:13.5px}
+  td.yes{color:var(--ok);font-weight:600}
+  td.no{color:var(--warn);font-weight:600}
+  .box{position:relative;margin:18px 0;padding:20px 24px;border:1px solid var(--line);background:#fff}
+  .box .corner{position:absolute;width:14px;height:14px;border:2px solid var(--accent);opacity:0;transition:opacity .5s .2s}
+  .in .box .corner{opacity:.8}
+  .box .c1{top:-1px;left:-1px;border-right:0;border-bottom:0}
+  .box .c2{top:-1px;right:-1px;border-left:0;border-bottom:0}
+  .box .c3{bottom:-1px;left:-1px;border-right:0;border-top:0}
+  .box .c4{bottom:-1px;right:-1px;border-left:0;border-top:0}
+  .callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;margin:14px 0}
+  .callout.warn{border-left-color:var(--warn);background:var(--warn-soft)}
+  .callout.hold{border-left-color:var(--hold);background:var(--hold-soft)}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px 28px}
+  .fase{border-top:2px solid var(--accent);padding-top:8px}
+  .fase.no{border-top-color:var(--warn)}
+  .fase h3{margin-top:.3em}
+  .pill{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:3px;border:1px solid var(--line);color:var(--muted);vertical-align:1px;white-space:nowrap}
+  details{margin:10px 0;border:1px solid var(--line);background:#fff}
+  details summary{cursor:pointer;padding:10px 16px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  details summary::-webkit-details-marker{display:none}
+  details summary::after{content:"+";font-family:var(--serif);font-size:20px;color:var(--accent);transition:transform .25s}
+  details[open] summary::after{transform:rotate(45deg)}
+  details .body{padding:0 16px 12px}
+  .steps{counter-reset:s;list-style:none;padding:0;margin:14px 0}
+  .steps li{counter-increment:s;position:relative;padding:6px 0 6px 40px;border-left:1px solid var(--line);margin-left:14px}
+  .steps li::before{content:counter(s);position:absolute;left:-14px;top:6px;width:27px;height:27px;border-radius:50%;background:var(--bg);border:1.5px solid var(--accent);color:var(--accent);font-family:var(--serif);font-weight:700;font-size:13.5px;display:flex;align-items:center;justify-content:center}
+  footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+
+  /* ===== Resumen de severidades (auto-calculado) ===== */
+  .sevgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0 8px}
+  .sevcard{border:1px solid var(--line);background:#fff;padding:16px 12px;text-align:center;border-top:3px solid var(--line)}
+  .sevcard.critico{border-top-color:var(--sev-crit)}
+  .sevcard.alto{border-top-color:var(--sev-alto)}
+  .sevcard.medio{border-top-color:var(--sev-medio)}
+  .sevcard.bajo{border-top-color:var(--sev-bajo)}
+  .sevcard .n{font-family:var(--serif);font-weight:700;font-size:42px;line-height:1}
+  .sevcard.critico .n{color:var(--sev-crit)}
+  .sevcard.alto .n{color:var(--sev-alto)}
+  .sevcard.medio .n{color:var(--sev-medio)}
+  .sevcard.bajo .n{color:var(--sev-bajo)}
+  .sevcard .l{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-top:6px}
+  .totes{font-size:13.5px;color:var(--muted);margin-top:4px}
+
+  /* ===== Fichas de hallazgo ===== */
+  .ficha{position:relative;margin:26px 0;padding:20px 24px;border:1px solid var(--line);background:#fff;border-left-width:4px;scroll-margin-top:16px}
+  .ficha[data-sev="critico"]{border-left-color:var(--sev-crit)}
+  .ficha[data-sev="alto"]{border-left-color:var(--sev-alto)}
+  .ficha[data-sev="medio"]{border-left-color:var(--sev-medio)}
+  .ficha[data-sev="bajo"]{border-left-color:var(--sev-bajo)}
+  .ficha-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px}
+  .hid{font-family:var(--serif);font-weight:700;color:var(--muted)}
+  .ficha-top .cat{color:var(--muted)}
+  .sev{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;padding:2px 9px;border-radius:3px;color:#fff}
+  .sev.critico{background:var(--sev-crit)}
+  .sev.alto{background:var(--sev-alto)}
+  .sev.medio{background:var(--sev-medio)}
+  .sev.bajo{background:var(--sev-bajo)}
+  .ficha h3{margin:.5em 0 .2em;font-size:19px}
+  .ficha-meta{margin:.4em 0 1em}
+  .ficha-meta th{width:7.5em;white-space:nowrap}
+  .ficha h4{font-family:var(--sans);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--accent);margin:1.15em 0 .25em}
+  .ficha .conf{font-size:13px;color:var(--muted);border-top:1px dotted var(--line);padding-top:9px;margin-top:12px}
+  .cvss{font-family:var(--mono);font-size:12px;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+
+  @keyframes draw{to{transform:scaleX(1)}}
+  @keyframes rise{to{opacity:1;transform:none}}
+  @media (max-width:680px){.folio{font-size:96px}h1{font-size:29px}.wrap{padding:0 18px 60px}.cols{grid-template-columns:1fr}nav.toc{columns:1}.sevgrid{grid-template-columns:repeat(2,1fr)}table{font-size:13px}}
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+    .reveal{opacity:1;transform:none;filter:none}.kicker{transform:scaleX(1)}h1 .w{opacity:1;transform:none}
+    h2::after{transform:scaleX(1)}.box .corner{opacity:.8}
+  }
+  @media print{
+    body{background:#fff;font-size:11.5pt}#progress,body::before,nav.toc{display:none}
+    .reveal{opacity:1;transform:none;filter:none}.folio{opacity:.05}
+    section,.box,table,.ficha{break-inside:avoid}details{border:0}details summary::after{display:none}
+    details:not([open]) .body{display:block}
+  }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div class="wrap">
+
+<header class="masthead">
+  <div class="folio">10</div>
+  <div class="kicker"></div>
+  <p class="eyebrow">Sistema de Gestión IPJ · Evaluación de seguridad autorizada · Entorno DEV · 29/12/2026</p>
+  <h1><span class="w" style="animation-delay:.05s">Informe de</span> <span class="w" style="animation-delay:.18s">Hallazgos de</span> <span class="w" style="animation-delay:.31s">Seguridad</span></h1>
+  <p class="sub">Revisión de seguridad de la aplicación de gestión interna del IPJ Córdoba (<code>ipj-gestion</code> / <code>GobCba.IPJ</code>): identificación, clasificación por severidad (CVSS 3.1), descarte de falsos positivos y remediación propuesta, desde la óptica de quien tiene que arreglar y defender el sistema.</p>
+  <div class="meta">
+    <span><b>Aplicación</b> Sistema de Gestión IPJ (<code>ipj-gestion</code>, ASP.NET Web Forms)</span>
+    <span><b>Equipo</b> Karen Cruz · Yamir Burgos · Leonardo Alioni</span>
+    <span><b>Fecha</b> 29/12/2026</span>
+    <span><b>Entorno</b> <span class="estado">DEV</span></span>
+    <span><b>Alcance</b> toda la aplicación (código, solo lectura)</span>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contenido">
+  <a href="#encuadre">1. Encuadre y reglas de autorización</a>
+  <a href="#resumen">2. Resumen ejecutivo</a>
+  <a href="#metodo">3. Metodología y alcance</a>
+  <a href="#hallazgos">4. Hallazgos (10 fichas)</a>
+  <a href="#fp">5. Falsos positivos descartados</a>
+  <a href="#otros">6. Otros hallazgos y hardening</a>
+  <a href="#plan">7. Priorización y plan de remediación</a>
+  <a href="#repro">8. Reproducción (videos PoC)</a>
+</nav>
+
+<section id="encuadre" class="reveal">
+  <h2>1. Encuadre y reglas de autorización</h2>
+  <p class="lead">Evaluación <strong>autorizada</strong>, acordada con el equipo, sobre un sistema propio del organismo. Objetivo defensivo: encontrar y corregir.</p>
+  <div class="box">
+    <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
+    <ul>
+      <li><strong>Solo DEV.</strong> Todo el análisis y la futura reproducción se hacen contra el entorno de desarrollo (<code>https://sistemasipjdev.test.cba.gov.ar</code>). DEV usa credenciales de <strong>CiDi TEST</strong>. No se toca TEST ni PRODUCCIÓN.</li>
+      <li><strong>Análisis de código en solo lectura.</strong> No se modificó código, SP, tablas ni configuración. No se ejecutó SQL contra ninguna base.</li>
+      <li><strong>Sin acciones destructivas.</strong> Las pruebas de concepto se limitan a lectura; cualquier método que cambie estado (p. ej. cierre/rechazo de firma) se demuestra únicamente sobre un trámite de prueba descartable en DEV, nunca sobre datos reales.</li>
+      <li><strong>Sin secretos a la vista.</strong> Este informe no transcribe ningún valor de credencial, token ni dato personal real; los secretos se referencian por el nombre de su clave.</li>
+      <li><strong>Las personas remedian.</strong> El informe propone correcciones; aplicarlas (y rotar credenciales) es decisión y tarea del equipo.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="resumen" class="reveal">
+  <h2>2. Resumen ejecutivo</h2>
+  <p>Se documentan <strong>10 hallazgos priorizados</strong>. El conteo por severidad se calcula automáticamente a partir de las fichas cargadas:</p>
+  <div class="sevgrid">
+    <div class="sevcard critico"><div class="n" id="n-critico">0</div><div class="l">Crítico</div></div>
+    <div class="sevcard alto"><div class="n" id="n-alto">0</div><div class="l">Alto</div></div>
+    <div class="sevcard medio"><div class="n" id="n-medio">0</div><div class="l">Medio</div></div>
+    <div class="sevcard bajo"><div class="n" id="n-bajo">0</div><div class="l">Bajo</div></div>
+  </div>
+  <p class="totes">Total de fichas: <strong id="n-total">0</strong>. Severidad según CVSS 3.1 (Crítico 9,0–10 · Alto 7,0–8,9 · Medio 4,0–6,9 · Bajo 0,1–3,9).</p>
+  <p>Dos problemas dominan el riesgo y deben atacarse primero: <strong>(H‑01)</strong> el web service de firma <code>FirmaDigitalWS.asmx</code> está expuesto <strong>sin autenticación</strong> (lectura de datos personales y cambio de estado de trámites, anónimo), y <strong>(H‑02)</strong> hay <strong>credenciales de producción en texto plano commiteadas</strong> en archivos de configuración versionados. El resto son, en su mayoría, debilidades sistémicas del stack Web Forms legacy (autorización por página y no por registro, salida sin encodear, configuración insegura) con <strong>fixes de bajo costo y alto apalancamiento</strong>. No se encontró inyección SQL explotable: el acceso a datos está correctamente parametrizado.</p>
+</section>
+
+<section id="metodo" class="reveal">
+  <h2>3. Metodología y alcance</h2>
+  <p>Barrido del código de <code>ipj-gestion</code> (web <code>GobCba.IPJ.UIweb</code> + capas <code>BLL</code>/<code>Data</code>/integraciones) en <strong>seis ejes</strong> en paralelo, con revisión cruzada y verificación manual de los puntos críticos antes de publicar:</p>
+  <table class="tight">
+    <tr><th>Eje</th><th>Qué se buscó</th><th>Resultado neto</th></tr>
+    <tr><td class="u">Control de acceso / IDOR</td><td>Autorización por página vs. registro, page methods, WebMethods, handlers</td><td>H‑01, H‑03, H‑06, H‑07</td></tr>
+    <tr><td class="u">Autenticación / sesión</td><td>CiDi SSO, cookies, ViewState, logout, fixation, Web.config</td><td>H‑08 (+ refuerza H‑01/H‑02)</td></tr>
+    <tr><td class="u">XSS</td><td>Salida sin encodear en Web Forms y bindings Knockout/jQuery</td><td>H‑04</td></tr>
+    <tr><td class="u">Inyección SQL</td><td>SQL dinámico, concatenación, parámetros Oracle</td><td>0 explotable (bien parametrizado)</td></tr>
+    <tr><td class="u">Datos personales / secretos</td><td>Ley 25.326, PII en logs/URL, secretos en configs</td><td>H‑02, H‑05, H‑07</td></tr>
+    <tr><td class="u">Lógica / CSRF / uploads</td><td>CSRF, path traversal, redirect, deserialización, validación servidor</td><td>H‑09, H‑10</td></tr>
+  </table>
+  <p>Cada hallazgo se puntuó con un vector <strong>CVSS 3.1</strong> y se marcó su <strong>confianza</strong> y el <strong>riesgo de falso positivo</strong>. Los descartes (sección 5) se listan explícitamente para no reabrirlos. <strong>Límite honesto:</strong> no se auditaron los cuerpos de los stored procedures PL/SQL; si alguno usa <code>EXECUTE IMMEDIATE</code> con concatenación, podría haber inyección dentro de la base (queda para el equipo de datos). Tampoco se verificó la segmentación de red de producción, que podría atenuar H‑01.</p>
+</section>
+
+<section id="hallazgos" class="reveal">
+  <h2>4. Hallazgos</h2>
+  <p>Ordenados por severidad. Cada ficha: título, categoría, score (CVSS 3.1), descripción y reproducción, impacto, remediación y una nota de confianza / falso positivo.</p>
+
+  <!-- ===================== H-01 ===================== -->
+  <article class="ficha" data-sev="critico" id="H-01">
+    <div class="ficha-top"><span class="hid">H‑01</span><span class="sev critico">Crítico</span><span class="cat">Control de acceso · Lógica de negocio · Datos personales</span></div>
+    <h3>Web service de firma <code>FirmaDigitalWS.asmx</code> expuesto sin autenticación</h3>
+    <table class="tight ficha-meta">
+      <tr><th>Categoría</th><td>Missing Authentication on state-changing endpoint (CWE‑306) · IDOR · salto del circuito de firma</td></tr>
+      <tr><th>Score</th><td><strong>Crítico</strong> · CVSS 3.1 <strong>9,4</strong> · <span class="cvss">AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:L</span></td></tr>
+      <tr><th>Ubicación</th><td><code>App_Code/FirmaDigitalWS.cs</code> (12 <code>[WebMethod]</code>) · <code>Servicios/FirmaDigitalWS.asmx</code> · <code>Web.config:185,195,208</code></td></tr>
+      <tr><th>Reproducible</th><td class="yes">Sí — por HTTP puro (SOAP o POST JSON), sin sesión · <strong>Video PoC #1</strong></td></tr>
+    </table>
+    <h4>Descripción y reproducción</h4>
+    <p>El endpoint es <code>[ScriptService]</code> con 12 <code>[WebMethod]</code> y <strong>ninguna</strong> referencia a <code>Session</code>, autenticación ni rol (verificado). La autorización raíz del sitio es <code>&lt;allow users="*"/&gt;</code> y solo <code>Default.aspx</code> y la carpeta <code>Paginas</code> tienen <code>&lt;deny users="?"/&gt;</code>: <strong>no existe <code>&lt;location path="Servicios"&gt;</code></strong>. Al ser <code>[ScriptService]</code> se invoca por SOAP y también por <code>POST</code> JSON. El <code>cuil</code> firmante y los <code>idTramiteIpj</code> llegan como parámetros del cliente, sin validar contra la identidad del llamante.</p>
+    <p>Un cliente sin sesión hace <code>POST /Servicios/FirmaDigitalWS.asmx</code> y: con <code>GetCuitPersonasAutorizadas(idTramiteIpj)</code> / <code>GetPersonasAutorizadas</code> enumera CUIT/CUIL de personas autorizadas; con <code>GetDocumentosAdjuntos</code>/<code>GetInformeAccion</code> lee documentos e informes; y con <code>SetFinFirmaTramite</code> / <code>SetRechazoFirmaTramite</code> <strong>cierra o rechaza la firma</strong> de un trámite eligiendo el CUIL que queda como firmante.</p>
+    <h4>Impacto y por qué es la prioridad #1</h4>
+    <p>Combina exposición masiva de datos personales (Ley 25.326) con <strong>el salto del acto administrativo de firma</strong> (integridad del trámite). Es anónimo, por red y, en DEV, sin filtro de IP (<code>Deploy=false</code>). Fue detectado de forma independiente por tres ejes del análisis.</p>
+    <h4>Remediación</h4>
+    <p>Autenticar el WS con una credencial propia del cliente Firma (secreto compartido o mTLS), <strong>no</strong> con cookie CiDi (por eso quedó abierto: la app Firma de escritorio llega sin cookie). Validar <em>server-side</em> el <code>cuil</code> firmante contra esa credencial y la pertenencia del <code>idTramite</code>. Un simple <code>deny users="?"</code> sobre <code>Servicios/</code> rompería a la app Firma: hay que coordinar el contrato.</p>
+    <p class="conf">Confianza <strong>alta</strong> (verificado: 12 WebMethods, 0 referencias a sesión/rol, <code>Servicios/</code> fuera de los <code>&lt;location&gt;</code>). Falso positivo solo si un control de red externo limita <code>/Servicios</code> en producción — no verificable desde el repo; en DEV no aplica.</p>
+  </article>
+
+  <!-- ===================== H-02 ===================== -->
+  <article class="ficha" data-sev="critico" id="H-02">
+    <div class="ficha-top"><span class="hid">H‑02</span><span class="sev critico">Crítico</span><span class="cat">Protección de datos · Exposición de secretos</span></div>
+    <h3>Credenciales de producción en texto plano commiteadas en el repositorio</h3>
+    <table class="tight ficha-meta">
+      <tr><th>Categoría</th><td>Cleartext storage of credentials in VCS (CWE‑312 / CWE‑798)</td></tr>
+      <tr><th>Score</th><td><strong>Crítico</strong> · CVSS 3.1 <strong>9,1</strong> · <span class="cvss">AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H</span></td></tr>
+      <tr><th>Ubicación</th><td><code>GobCba.IPJ.UIweb/web.config</code> (base) y <code>Web.Release.config</code> (transform de PRODUCCIÓN) — ambos trackeados por git</td></tr>
+      <tr><th>Reproducible</th><td class="no">No por navegador — se observa leyendo los <code>.config</code> versionados</td></tr>
+    </table>
+    <h4>Descripción</h4>
+    <p>Tanto <code>web.config</code> (base/DEV) como <code>Web.Release.config</code> (producción) están <strong>versionados y no ignorados</strong> (verificado con <code>git ls-files</code>). Contienen, en claro: la <em>connection string</em> de Oracle (DEV y PROD), <code>Cidi_Pass_Aplicacion</code> / <code>Cidi_Key_Aplicacion</code>, las claves de los <code>.pfx</code> de AFIP y Bancor, <code>BOE_Password</code>, las keys de Homonimia y <code>redmine_api_key</code>. No hay <code>&lt;protectedData&gt;</code> / <code>aspnet_regiis</code>. El propio <code>CLAUDE.md</code> advierte “No commitear secrets reales”.</p>
+    <h4>Impacto</h4>
+    <p>Cualquiera con lectura del repositorio (Bitbucket, un clon local, el runner de CI, un backup o un leak) obtiene credenciales de <strong>producción</strong>: acceso directo al esquema <code>IPJ</code> (todos los datos personales de sociedades y personas), a CiDi, AFIP y Bancor. Permite movimiento lateral sin tocar la aplicación.</p>
+    <h4>Remediación</h4>
+    <p><strong>Rotar todas</strong> las credenciales expuestas (BD DEV/TEST/PROD, CiDi, CDD, <code>.pfx</code> AFIP/Bancor, BOE, Homonimia, Redmine). Sacarlas de los <code>.config</code> versionados → variables de entorno / secret store / <code>&lt;protectedData&gt;</code> cifrado. <strong>Purgar la historia de git</strong>: los valores viejos siguen en la historia aunque se borren del <code>HEAD</code>.</p>
+    <p class="conf">Confianza <strong>alta</strong> (archivos trackeados verificados; valores con aspecto de credenciales reales, no placeholders). Vale rotar aunque alguna estuviera caduca.</p>
+  </article>
+
+  <!-- ===================== H-03 ===================== -->
+  <article class="ficha" data-sev="alto" id="H-03">
+    <div class="ficha-top"><span class="hid">H‑03</span><span class="sev alto">Alto</span><span class="cat">Control de acceso · IDOR</span></div>
+    <h3>IDOR en page methods (<code>[WebMethod]</code> estáticos) — bypass del control de área</h3>
+    <table class="tight ficha-meta">
+      <tr><th>Categoría</th><td>Insecure Direct Object Reference / Broken Access Control (CWE‑639)</td></tr>
+      <tr><th>Score</th><td><strong>Alto</strong> · CVSS 3.1 <strong>8,1</strong> · <span class="cvss">AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N</span></td></tr>
+      <tr><th>Ubicación</th><td><code>Paginas/Srl/VerTramite.aspx.cs:425,663,488</code> · <code>Paginas/Shared/PersonaJuridica/Documentos.aspx.cs</code> · patrón en 80+ code-behind</td></tr>
+      <tr><th>Reproducible</th><td class="yes">Sí — <code>fetch</code> en la consola, con sesión de agente · <strong>Video PoC #2</strong></td></tr>
+    </table>
+    <h4>Descripción y reproducción</h4>
+    <p>Los <code>public static [WebMethod]</code> (page methods, invocados por <code>POST Pagina.aspx/Metodo</code>) <strong>no ejecutan el <code>OnLoad</code></strong> de <code>PageCore</code>, así que <code>TieneAcceso</code> no corre. Reciben ids del cliente sin validar pertenencia por área ni dueño: <code>TraerSocios(pIdTramiteIpj,pIdLegajo)</code>, <code>ObtenerTramite(...)</code>, <code>ObtenerDocumentos(...)</code>, y de escritura <code>CrearEntidadUnique(...)</code>.</p>
+    <pre><code>fetch('/Paginas/Srl/VerTramite.aspx/TraerSocios',{method:'POST',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({pIdTramiteIpj: N, pIdLegajo: M})})  // iterando N,M → datos ajenos</code></pre>
+    <h4>Impacto</h4>
+    <p>Un agente de cualquier área enumera socios, administradores, documentos y datos personales (DNI, CUIT, domicilios) de trámites que no le corresponden; con <code>CrearEntidadUnique</code> incluso <strong>escribe</strong>.</p>
+    <h4>Remediación</h4>
+    <p>Autorizar <em>por registro</em> dentro de cada page method sensible (comparar el área/CUIL de la sesión contra el dueño del registro). Buen modelo a copiar: los handlers de Auditoría (<code>AuditoriaAcceso.TieneAcceso</code>), que sí validan (ver sección 5).</p>
+    <p class="conf">Confianza <strong>alta</strong> en el bypass. Residual: no se leyeron los SP; reciben solo ids (evidencia fuerte de que no filtran por área). Si algún SP filtrara por CUIL, ese caso puntual se degradaría.</p>
+  </article>
+
+  <!-- ===================== H-04 ===================== -->
+  <article class="ficha" data-sev="alto" id="H-04">
+    <div class="ficha-top"><span class="hid">H‑04</span><span class="sev alto">Alto</span><span class="cat">XSS almacenado</span></div>
+    <h3>XSS almacenado en el editor de informes/resoluciones</h3>
+    <table class="tight ficha-meta">
+      <tr><th>Categoría</th><td>Stored Cross-Site Scripting (CWE‑79)</td></tr>
+      <tr><th>Score</th><td><strong>Alto</strong> · CVSS 3.1 <strong>7,3</strong> · <span class="cvss">AV:N/AC:L/PR:L/UI:R/S:U/C:H/I:H/A:L</span></td></tr>
+      <tr><th>Ubicación</th><td><code>Paginas/Srl/ImprimirDocPdf.aspx:28</code> · <code>App_Code/FirmaDigitalWS.cs:68</code> (<code>GuardarInformeAccion</code>)</td></tr>
+      <tr><th>Reproducible</th><td class="yes">Sí — guardar payload en el editor y reabrir la acción (cruzado entre áreas)</td></tr>
+    </table>
+    <h4>Descripción y reproducción</h4>
+    <p>El cuerpo del informe/resolución (editor Summernote) se persiste <strong>crudo</strong> (<code>GuardarInformeAccion(..., string htmlText)</code>, sin sanitizar) y se emite <strong>sin encodear</strong>:</p>
+    <pre><code>&lt;div id="summernote"&gt;&lt;%=hdfTextDetalle.Value %&gt;&lt;/div&gt;   &lt;!-- &lt;%= %&gt; = Response.Write, NO codifica --&gt;</code></pre>
+    <p>No hay <code>HtmlEncode</code> ni <code>&lt;%: %&gt;</code> en el sink; la única “limpieza” (<code>LimpiarHTML</code>) solo reemplaza <code>&lt;br&gt;</code>. Un redactor guarda el informe con <code>&lt;img src=x onerror=…&gt;</code>; al reabrir la acción el revisor/firmante ejecuta el script en su sesión.</p>
+    <h4>Impacto</h4>
+    <p>XSS almacenado cruzado entre áreas, sobre el circuito de firma. Agravado por <code>validateRequest="false"</code> y por la ausencia de <code>ViewStateUserKey</code> (H‑10): habilita robo de sesión o acciones en nombre del firmante.</p>
+    <h4>Remediación</h4>
+    <p>Sanear el HTML con una allow-list (p. ej. <em>HtmlSanitizer</em>) <strong>al guardar y al mostrar</strong>; usar <code>&lt;%: %&gt;</code> en lugar de <code>&lt;%= %&gt;</code>. En Knockout, preferir <code>text:</code> sobre <code>html:</code>.</p>
+    <p class="conf">Confianza <strong>alta</strong>. Es un campo de texto enriquecido “por diseño”, pero sin saneo y saliendo por <code>&lt;%= %&gt;</code> el XSS es real.</p>
+  </article>
+
+  <!-- ===================== H-05 ===================== -->
+  <article class="ficha" data-sev="alto" id="H-05">
+    <div class="ficha-top"><span class="hid">H‑05</span><span class="sev alto">Alto</span><span class="cat">Exposición de secretos · Datos personales</span></div>
+    <h3>“Inspector de emails” vuelca el password de CiDi y PII a archivos <code>.txt</code> bajo el web root</h3>
+    <table class="tight ficha-meta">
+      <tr><th>Categoría</th><td>Cleartext storage + PII en logs (CWE‑312 / CWE‑532)</td></tr>
+      <tr><th>Score</th><td><strong>Alto</strong> · CVSS 3.1 <strong>7,1</strong> · <span class="cvss">AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:N/A:N</span></td></tr>
+      <tr><th>Ubicación</th><td><code>GobCba.Email/SendMail.cs:93,119,137‑174</code> · <code>GobCba.Email/Email.cs:13</code> · <code>Web.config:133</code></td></tr>
+      <tr><th>Reproducible</th><td>Parcial — en reposo sí; por HTTP solo si se adivina el nombre o hay directory browsing</td></tr>
+    </table>
+    <h4>Descripción</h4>
+    <p>Con <code>Email_InspectorActivo=true</code>, <code>SendMail</code> serializa el objeto email (<code>JsonConvert.SerializeObject</code>) a <code>~/Files/EmailNotificador/logs/data{Ticks}_OK.txt</code>. La propiedad <code>Email.Pass_App</code> (= <code>Cidi_Pass_Aplicacion</code>) es pública y <strong>sin <code>[JsonIgnore]</code></strong> (verificado): el password de CiDi queda en claro en el <code>.txt</code>, junto con el CUIL del destinatario, el CUIL del operador y el cuerpo del mail. La carpeta <code>~/Files</code> no tiene <code>&lt;location&gt;</code> con <code>deny</code>.</p>
+    <h4>Impacto</h4>
+    <p>Secreto en reposo + PII sin enmascarar (Ley 25.326). Potencialmente descargable por HTTP si se conoce/adivina el nombre basado en <code>DateTime.Ticks</code> o si IIS lista el directorio.</p>
+    <h4>Remediación</h4>
+    <p><code>[JsonIgnore]</code> en <code>Pass_App</code> (o no serializar el request completo); mover los logs <strong>fuera del web root</strong> y/o <code>&lt;location path="Files"&gt;&lt;deny users="*"/&gt;&lt;/location&gt;</code>; desactivar el inspector en producción; enmascarar el CUIL.</p>
+    <p class="conf">Confianza <strong>alta</strong> en el volcado de secreto + PII (certero); <strong>media</strong> en la explotabilidad por HTTP (depende de adivinar <code>Ticks</code> o de directory browsing).</p>
+  </article>
+
+  <!-- ===================== H-06 ===================== -->
+  <article class="ficha" data-sev="medio" id="H-06">
+    <div class="ficha-top"><span class="hid">H‑06</span><span class="sev medio">Medio</span><span class="cat">Control de acceso</span></div>
+    <h3>Autorización por página, no por registro (<code>TieneAcceso</code>)</h3>
+    <table class="tight ficha-meta">
+      <tr><th>Categoría</th><td>Missing record-level authorization (CWE‑639 / CWE‑285)</td></tr>
+      <tr><th>Score</th><td><strong>Medio</strong> · CVSS 3.1 <strong>6,5</strong> · <span class="cvss">AV:N/AC:L/PR:L/UI:R/S:U/C:H/I:L/A:N</span></td></tr>
+      <tr><th>Ubicación</th><td><code>App_Code/PageCore.cs:253‑303</code> · ej. <code>Paginas/Srl/ActualizarEntidad.aspx.cs</code></td></tr>
+      <tr><th>Reproducible</th><td class="yes">Sí — navegación normal con <code>idTramite</code> manipulado · <strong>Video PoC #3 (UI pura)</strong></td></tr>
+    </table>
+    <h4>Descripción y reproducción</h4>
+    <p><code>TieneAcceso(url)</code> solo decide si el <strong>área elegida</strong> (<code>Session["AreaSeleccionada"]</code>) puede ver esa <strong>página</strong>; nunca compara el <code>idTramite</code>/<code>idLegajo</code>/<code>idEntidad</code> del querystring contra el área o el dueño del registro. Abrir <code>.../ActualizarEntidad.aspx?...idTramite=&lt;de otra área&gt;</code> carga datos de un trámite ajeno (misma familia societaria).</p>
+    <h4>Impacto</h4>
+    <p>Acceso entre áreas a datos de trámites que no corresponden al agente. Es la versión “navegable por UI” del mismo problema de fondo que H‑03, por eso es el PoC más limpio para grabar.</p>
+    <h4>Remediación</h4>
+    <p>Validar la pertenencia del registro (área/usuario) en el <code>Page_Load</code> o en la capa de negocio, no solo la URL.</p>
+    <p class="conf">Confianza <strong>media‑alta</strong> (diseño claro; depende, como H‑03, de que los SP no filtren internamente).</p>
+  </article>
+
+  <!-- ===================== H-07 ===================== -->
+  <article class="ficha" data-sev="medio" id="H-07">
+    <div class="ficha-top"><span class="hid">H‑07</span><span class="sev medio">Medio</span><span class="cat">Protección de datos personales</span></div>
+    <h3>Enumeración de datos personales por documento, sin límite ni auditoría (Ley 25.326)</h3>
+    <table class="tight ficha-meta">
+      <tr><th>Categoría</th><td>Exposición excesiva de datos / falta de “necesidad de saber” (CWE‑359)</td></tr>
+      <tr><th>Score</th><td><strong>Medio</strong> · CVSS 3.1 <strong>6,5</strong> · <span class="cvss">AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N</span></td></tr>
+      <tr><th>Ubicación</th><td><code>Paginas/Shared/Datos/PersonasFisicas.aspx.cs:22,43,61,90</code> · <code>Paginas/Srl/ConsultarPersFisica.aspx.cs:21</code></td></tr>
+      <tr><th>Reproducible</th><td>Parcial — <code>fetch</code> con sesión de agente</td></tr>
+    </table>
+    <h4>Descripción</h4>
+    <p>Page methods estáticos (<code>BuscarPersonas(idSexo,nroDocumento)</code> → Registro Civil; <code>ObtenerConsultaPersonas(nombre,apellido,DNI)</code> → legajos) permiten a un agente de cualquier área consultar datos de cualquier persona por documento, <strong>sin restricción por contexto de trámite ni registro de auditoría</strong> de la consulta (otra vez, por ser estáticos, sin pasar por <code>TieneAcceso</code>).</p>
+    <h4>Impacto</h4>
+    <p>Incumple la minimización y el control de acceso a datos de terceros (Ley 25.326). <strong>Matiz honesto:</strong> buscar personas es función legítima del agente; el hallazgo es la <em>falta de límite y de auditoría</em>, no un agujero de autorización puro.</p>
+    <h4>Remediación</h4>
+    <p>Auditar cada consulta (quién, qué documento, cuándo), ligarla al contexto de un trámite y alertar/limitar consultas masivas.</p>
+    <p class="conf">Confianza <strong>alta</strong> en el gap. Sink interno; se enmarca como control de datos personales.</p>
+  </article>
+
+  <!-- ===================== H-08 ===================== -->
+  <article class="ficha" data-sev="medio" id="H-08">
+    <div class="ficha-top"><span class="hid">H‑08</span><span class="sev medio">Medio</span><span class="cat">Autenticación · Gestión de sesión</span></div>
+    <h3>Gestión de sesión débil: cookie sin <code>Secure</code>, ticket sin cifrar, logout incompleto y session fixation</h3>
+    <table class="tight ficha-meta">
+      <tr><th>Categoría</th><td>Session Management (CWE‑614 / CWE‑311 / CWE‑384)</td></tr>
+      <tr><th>Score</th><td><strong>Medio</strong> · CVSS 3.1 <strong>5,9</strong> · <span class="cvss">AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N</span></td></tr>
+      <tr><th>Ubicación</th><td><code>Web.config:181‑183</code> · <code>Default.aspx.cs:56</code> · <code>Controles/General/UserLogin.ascx.cs:77‑80</code></td></tr>
+      <tr><th>Reproducible</th><td>Parcial (intercepción) · logout: Sí (la cookie CiDi sobrevive)</td></tr>
+    </table>
+    <h4>Descripción</h4>
+    <p>Varias debilidades de sesión combinadas: el ticket de Forms usa <code>protection="Validation"</code> (firmado pero <strong>sin cifrar</strong> → el CUIL viaja legible en base64) y <strong>sin <code>requireSSL</code></strong>; no hay <code>&lt;httpCookies requireSSL httpOnlyCookies&gt;</code> ⇒ cookies sin flag <code>Secure</code>; <code>timeout="2880"</code> (48 h); <strong>logout incompleto</strong> — <code>Session.Clear()</code> y el cierre de sesión de CiDi son código inalcanzable tras <code>RedirectToLoginPage()</code> (lanza <code>ThreadAbortException</code>); y <strong>session fixation</strong> — no se regenera <code>ASP.NET_SessionId</code> al autenticar.</p>
+    <h4>Impacto</h4>
+    <p>Robo/replay de sesión en tránsito, CUIL del agente expuesto, y sesión viva tras “cerrar sesión” en equipos compartidos (re-login inmediato por SSO).</p>
+    <h4>Remediación</h4>
+    <p><code>protection="All"</code> + <code>requireSSL="true"</code> + <code>&lt;httpCookies requireSSL httpOnlyCookies&gt;</code>; reordenar el logout (<code>Session.Abandon()</code> y expirar la cookie CiDi <em>antes</em> del redirect); regenerar el id de sesión al autenticar; reducir el timeout.</p>
+    <p class="conf">Confianza <strong>alta</strong> (config y flujo verificables). <code>HttpOnly</code> es <code>true</code> por defecto en .NET: el vector principal es la falta de <code>Secure</code> + ticket sin cifrar.</p>
+  </article>
+
+  <!-- ===================== H-09 ===================== -->
+  <article class="ficha" data-sev="medio" id="H-09">
+    <div class="ficha-top"><span class="hid">H‑09</span><span class="sev medio">Medio</span><span class="cat">Divulgación de información</span></div>
+    <h3><code>customErrors mode="Off"</code>: stack traces al cliente en DEV, TEST y PROD</h3>
+    <table class="tight ficha-meta">
+      <tr><th>Categoría</th><td>Information Exposure Through Error Message (CWE‑209 / CWE‑12)</td></tr>
+      <tr><th>Score</th><td><strong>Medio</strong> · CVSS 3.1 <strong>5,3</strong> · <span class="cvss">AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N</span></td></tr>
+      <tr><th>Ubicación</th><td><code>Web.config:187</code> (+<code>:176</code> <code>debug="true"</code>) · <code>Web.Release.config</code> / <code>Web.Testing.config</code> (no lo revierten)</td></tr>
+      <tr><th>Reproducible</th><td class="yes">Sí — forzar una excepción (parámetro malformado)</td></tr>
+    </table>
+    <h4>Descripción y reproducción</h4>
+    <p><code>&lt;customErrors mode="Off"/&gt;</code> y <code>debug="true"</code> en el <code>web.config</code> base; <strong>ningún transform</strong> Release/Testing toca <code>customErrors</code> (verificado) ⇒ queda <code>Off</code> también en TEST/PROD. Ante una excepción no controlada, ASP.NET devuelve la “pantalla amarilla” con stack trace (nombres de SP/packages Oracle, rutas físicas). Algunos mensajes de excepción del propio código incluyen CUIT/legajo.</p>
+    <h4>Impacto</h4>
+    <p>Divulgación de estructura interna (insumo para otros ataques, p. ej. mapear SPs) y, en algunos casos, de PII en el mensaje.</p>
+    <h4>Remediación</h4>
+    <p>En los transforms: <code>customErrors mode="RemoteOnly"</code> con <code>defaultRedirect</code> a una página genérica, y <code>debug="false"</code>. En <code>Application_Error</code>, <code>Server.ClearError()</code> y redirección controlada.</p>
+    <p class="conf">Confianza <strong>alta</strong> (configuración verificada); media en que el mensaje puntual incluya PII.</p>
+  </article>
+
+  <!-- ===================== H-10 ===================== -->
+  <article class="ficha" data-sev="medio" id="H-10">
+    <div class="ficha-top"><span class="hid">H‑10</span><span class="sev medio">Medio</span><span class="cat">CSRF</span></div>
+    <h3>Ausencia total de protección CSRF (sin <code>ViewStateUserKey</code>)</h3>
+    <table class="tight ficha-meta">
+      <tr><th>Categoría</th><td>Cross-Site Request Forgery (CWE‑352)</td></tr>
+      <tr><th>Score</th><td><strong>Medio</strong> · CVSS 3.1 <strong>5,3</strong> · <span class="cvss">AV:N/AC:H/PR:N/UI:R/S:U/C:N/I:H/A:N</span></td></tr>
+      <tr><th>Ubicación</th><td><code>Web.config:188</code> (<code>validateRequest="false"</code>) · toda la solución (0 <code>ViewStateUserKey</code>)</td></tr>
+      <tr><th>Reproducible</th><td>Parcial (requiere montar el PoC de doble página + víctima)</td></tr>
+    </table>
+    <h4>Descripción</h4>
+    <p><code>ViewStateUserKey</code> no se setea en ninguna parte (verificado: <strong>0</strong> ocurrencias) y no hay <em>AntiForgeryToken</em>; además <code>validateRequest="false"</code> es global. Sin <code>ViewStateUserKey</code>, el <code>__VIEWSTATE</code>/<code>__EVENTVALIDATION</code> no está ligado a la sesión del usuario: un atacante los cosecha y arma un form auto-submit; si una víctima autenticada lo abre, el postback se ejecuta con su cookie y sus permisos.</p>
+    <h4>Impacto</h4>
+    <p>Ejecución de acciones de cambio de estado (asignar trámite, archivar, resolver, ABM de usuarios/roles) en nombre de un agente autenticado. Techo mayor para las pantallas de administración de usuarios/roles.</p>
+    <h4>Remediación</h4>
+    <p><strong>Un solo renglón</strong> de alto apalancamiento: <code>Page.ViewStateUserKey = Session.SessionID</code> en el <code>OnInit</code> de la clase base <code>PageCore</code> (cubre todas las páginas). Revisar también <code>validateRequest</code>.</p>
+    <p class="conf">Confianza <strong>alta</strong> en la ausencia del control; <strong>media</strong> en la explotabilidad end-to-end (depende del <code>EventValidation</code> por página).</p>
+  </article>
+
+</section>
+
+<section id="fp" class="reveal">
+  <h2>5. Falsos positivos descartados</h2>
+  <p>Verificados y <strong>descartados</strong> para no reabrirlos (parte del valor del informe es decir qué <em>no</em> es vulnerabilidad):</p>
+  <ul>
+    <li><strong>ViewState MAC</strong> no está deshabilitado y <strong>no hay <code>&lt;machineKey&gt;</code> commiteada</strong> → no se puede forjar ViewState/ticket desde el repo.</li>
+    <li><strong>El CUIL no es spoofeable</strong> por cookie/querystring: se resuelve <em>server-side</em> contra la API de CiDi con el secreto de aplicación (el riesgo asociado es ese secreto, H‑02).</li>
+    <li><strong>Inyección SQL: 0 explotable.</strong> Todo el acceso a datos va por SP parametrizado / binds. El único <code>IN (" + inCatalogos + ")</code> usa <code>int</code> constantes de configuración (se recomienda igual bindearlo, como hardening).</li>
+    <li><strong>Open redirect: no hay</strong> — todos los <code>Response.Redirect</code> van a rutas fijas.</li>
+    <li><strong>Deserialización insegura: no hay</strong> <code>BinaryFormatter</code>/<code>LosFormatter</code>/<code>TypeNameHandling</code> reales.</li>
+    <li><strong>No hay <code>FileUpload.SaveAs</code> clásico</strong> con nombre original; la carga de documentos de trámite va por CDD.</li>
+    <li><strong>Handlers de Auditoría</strong> (<code>AuditoriaPdf.ashx</code>, <code>AuditoriaReporte.ashx</code>, <code>AuditoriaMarca.ashx</code>): <strong>sí</strong> validan sesión + <code>AuditoriaAcceso.TieneAcceso</code> → no son hallazgo, y son el <em>patrón de remediación</em> recomendado para H‑03/H‑06.</li>
+    <li><strong>Bindings Knockout <code>html:</code> con constantes hardcodeadas</strong> (botoneras) → no hay dato del atacante, no es XSS.</li>
+  </ul>
+</section>
+
+<section id="otros" class="reveal">
+  <h2>6. Otros hallazgos y hardening (fuera de las 10 fichas)</h2>
+  <p>Identificados durante el barrido; de menor severidad o con impacto más acotado. Se listan para no perderlos:</p>
+  <table class="tight">
+    <tr><th>Ítem</th><th>Nivel</th><th>Nota</th></tr>
+    <tr><td class="u">Path traversal en <code>cargarArchivo</code></td><td>Medio</td><td><code>AltaModificacionAyuda.aspx.cs</code>: <code>MapPath("/" + pPath + pNombre)</code> con ruta del cliente → escribe PNG en rutas arbitrarias + sin control de área. Acotado por el re-encode a PNG.</td></tr>
+    <tr><td class="u">Campos <code>static</code> mutables de página</td><td>Medio</td><td><code>VerTramite</code>/<code>ActualizarEntidad</code>: <code>public static VO_PersonaJuridica voReporte</code> → fuga de datos entre sesiones concurrentes e informes cruzados.</td></tr>
+    <tr><td class="u"><code>System.Data.OracleClient</code> como DAL</td><td>Bajo</td><td>160 archivos sobre un proveedor obsoleto sin parches de seguridad (CWE‑1104). Migrar incremental a <code>Oracle.ManagedDataAccess</code>.</td></tr>
+    <tr><td class="u">PII en <code>t_logs_app</code></td><td>Bajo</td><td>CUIT/razón social/legajo sin enmascarar en logs de propósito general (minimización, Ley 25.326).</td></tr>
+    <tr><td class="u">PII en querystring</td><td>Bajo</td><td>CUIL de ciudadano en el link de descarga de los emails (queda en logs/Referer/historial). Usar token opaco.</td></tr>
+    <tr><td class="u">Clase muerta <code>SQLCommand</code></td><td>Bajo</td><td><code>GobCba.IPJ.Data/Singleton/SqlCommand.cs</code>: builder con <code>CommandType.Text</code> y <code>CommandText</code> mutable público, sin uso. Eliminar (superficie latente de SQLi).</td></tr>
+    <tr><td class="u">XSS menores a confirmar</td><td>Bajo</td><td><code>Obs_Rubrica</code>/<code>Estado_Gravamen</code> con <code>data-bind="html"</code> y el histórico de observaciones (<code>innerHTML</code>): el origen del dato queda por confirmar.</td></tr>
+  </table>
+</section>
+
+<section id="plan" class="reveal">
+  <h2>7. Priorización y plan de remediación</h2>
+  <p>Ordenado por impacto/esfuerzo, desde la óptica de quien defiende el sistema:</p>
+  <ol class="steps">
+    <li><strong>Cerrar el WS de firma (H‑01).</strong> Autenticación propia del cliente Firma + validación server-side del firmante. Lo más urgente: anónimo, red, confidencialidad + integridad.</li>
+    <li><strong>Rotar y sacar los secretos (H‑02).</strong> Rotar todo, mover a secret store / <code>&lt;protectedData&gt;</code>, purgar la historia git. Independiente del resto.</li>
+    <li><strong>Autorización por registro (H‑03, H‑06).</strong> Gate centralizado como el de los <code>.ashx</code> de Auditoría; validar pertenencia en page methods y páginas con id.</li>
+    <li><strong>Saneo de HTML y encoding de salida (H‑04).</strong> Allow-list al guardar/mostrar; <code>&lt;%: %&gt;</code> y <code>text:</code>.</li>
+    <li><strong>Endurecimiento de configuración (H‑08, H‑09, H‑10).</strong> Fixes baratos y transversales: transform de <code>customErrors</code>, un renglón de <code>ViewStateUserKey</code>, flags de cookies/ticket. Alto apalancamiento.</li>
+    <li><strong>Datos personales (H‑05, H‑07).</strong> <code>[JsonIgnore]</code> + logs fuera del web root; auditar y limitar las consultas por documento.</li>
+  </ol>
+</section>
+
+<section id="repro" class="reveal">
+  <h2>8. Reproducción (videos PoC)</h2>
+  <p>Se grabarán los <strong>tres hallazgos más críticos</strong> contra DEV (<code>https://sistemasipjdev.test.cba.gov.ar</code>, credenciales CiDi TEST) con Playwright, respetando las reglas de la sección 1 (solo lectura; escritura solo sobre trámite de prueba descartable).</p>
+  <table class="tight">
+    <tr><th>#</th><th>Hallazgo</th><th>Forma de reproducción</th></tr>
+    <tr><td class="u">1</td><td>H‑01 WS sin auth</td><td>HTTP puro (SOAP / POST JSON) <strong>sin sesión</strong>: lectura de CUIT/personas autorizadas de un trámite.</td></tr>
+    <tr><td class="u">2</td><td>H‑03 IDOR page methods</td><td><code>fetch</code> en la consola, con sesión de agente, a <code>VerTramite.aspx/TraerSocios</code> con ids ajenos.</td></tr>
+    <tr><td class="u">3</td><td>H‑02 Secretos commiteados</td><td><strong>No es reproducible por navegador</strong> (es exposición en el repo). Ver nota.</td></tr>
+  </table>
+  <div class="callout hold"><strong>Nota sobre el 3.º video.</strong> El tercer hallazgo por criticidad (H‑02, secretos commiteados) no tiene reproducción en navegador: se evidencia leyendo el <code>.config</code> versionado, no con Playwright. Propuesta: grabar como video #3 el PoC de <strong>H‑06</strong> (autorización por página, no por registro: <code>idTramite</code> de otra área en el querystring), que es el <em>más limpio de mostrar en UI pura</em>, y documentar H‑02 con una captura del <code>git ls-files</code> / <code>git log</code> del archivo (sin mostrar valores). A definir con el equipo.</div>
+</section>
+
+<footer>
+  <span>Informe de Hallazgos de Seguridad · Sistema de Gestión IPJ · Entorno DEV · 29/12/2026</span>
+  <span>Equipo: Karen Cruz · Yamir Burgos · Leonardo Alioni</span>
+</footer>
+
+</div>
+<script>
+  (function(){
+    // Conteo automático por severidad a partir de las fichas cargadas
+    var counts={critico:0,alto:0,medio:0,bajo:0};
+    document.querySelectorAll('.ficha[data-sev]').forEach(function(f){
+      var s=f.getAttribute('data-sev'); if(counts[s]!=null) counts[s]++;
+    });
+    ['critico','alto','medio','bajo'].forEach(function(s){
+      var el=document.getElementById('n-'+s); if(el) el.textContent=counts[s];
+    });
+    var tot=document.getElementById('n-total');
+    if(tot) tot.textContent=counts.critico+counts.alto+counts.medio+counts.bajo;
+
+    // Barra de progreso + reveal (del estilo ipj-agents)
+    var bar=document.getElementById('progress');
+    function prog(){var h=document.documentElement,s=h.scrollTop||document.body.scrollTop,m=h.scrollHeight-h.clientHeight;bar.style.width=(m>0?(s/m*100):0)+'%';}
+    window.addEventListener('scroll',prog,{passive:true});prog();
+    var els=document.querySelectorAll('.reveal');
+    if('IntersectionObserver' in window){
+      var io=new IntersectionObserver(function(en){en.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{rootMargin:'0px 0px -8% 0px',threshold:0});
+      els.forEach(function(e){io.observe(e);});
+    }else{els.forEach(function(e){e.classList.add('in');});}
+    window.addEventListener('beforeprint',function(){els.forEach(function(e){e.classList.add('in');});document.querySelectorAll('details').forEach(function(d){d.open=true;});});
+  })();
+</script>
+</body>
+</html>
